@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LED Guessing Board — Tebak-Tebakan Pintar</title>
+<style>
+:root{--ink:#20304a;--blue:#3157d5;--sky:#eaf2ff;--yellow:#ffd85e;--green:#16865c;--pink:#ffedf2;--paper:#fff;--muted:#66738a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(135deg,#eaf2ff,#fff8df);color:var(--ink)}
+header{background:#203b82;color:white;padding:22px 18px;text-align:center}header h1{margin:0;font-size:clamp(25px,5vw,40px)}header p{margin:8px 0 0;color:#e1eaff}
+.wrap{max-width:1000px;margin:22px auto;padding:0 14px}.top{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+.panel,.game{background:white;border-radius:20px;padding:18px;box-shadow:0 8px 24px #20304a12}
+.panel h2{margin:0 0 12px;font-size:19px}.controls{display:flex;flex-wrap:wrap;gap:9px}
+select,button{font:inherit;border-radius:12px;padding:11px 14px;border:1px solid #d7dfed;background:white;color:var(--ink)}
+button{cursor:pointer;font-weight:700;transition:.15s}button:hover{transform:translateY(-1px)}button.primary{background:var(--blue);color:white;border-color:var(--blue)}button.gold{background:var(--yellow);border-color:var(--yellow)}
+.stats{display:flex;gap:10px;justify-content:space-around;text-align:center}.stat strong{display:block;font-size:25px;color:var(--blue)}.stat span{font-size:12px;color:var(--muted)}
+.game{margin-top:15px;min-height:390px;text-align:center;position:relative;overflow:hidden}
+.tag{display:inline-block;background:var(--sky);color:var(--blue);font-weight:800;padding:6px 12px;border-radius:30px;font-size:13px}
+.emoji{font-size:76px;margin:12px 0 2px}.question{font-size:clamp(21px,4vw,30px);font-weight:850;margin:8px auto;max-width:720px}
+.hint{color:var(--muted);margin:8px auto 18px;max-width:650px;min-height:25px}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:650px;margin:15px auto}
+.answer{background:#f5f7fc;border:2px solid #e3e9f4;text-align:left;padding:14px}.answer:focus{outline:3px solid #a9c4ff}.answer.correct{background:#e5f8ef;border-color:#35aa78}.answer.wrong{background:#fff0f0;border-color:#e78b8b}
+.feedback{font-weight:800;min-height:28px;margin:10px}.actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+.progress{height:9px;background:#edf1f8;border-radius:9px;overflow:hidden;margin:15px auto;max-width:650px}.bar{height:100%;width:0;background:linear-gradient(90deg,#3157d5,#35b88a);transition:.3s}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:24px}
+.hidden{display:none!important}.namebox{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.namebox input{padding:11px;border:1px solid #d7dfed;border-radius:12px;font:inherit}
+@media(max-width:650px){.top{grid-template-columns:1fr}.answers{grid-template-columns:1fr}.emoji{font-size:60px}.game{padding:15px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>💡 LED GUESSING BOARD</h1>
+  <p>Belajar jadi seru dengan tebak-tebakan pintar!</p>
+</header>
+<main class="wrap">
+  <section class="top">
+    <div class="panel">
+      <h2>🎮 Atur Permainan</h2>
+      <div class="controls">
+        <select id="subject" aria-label="Pilih tema">
+          <option value="all">Semua Tema</option><option value="ipAS">IPAS</option>
+          <option value="mat">Matematika</option><option value="indo">Bahasa Indonesia</option>
+          <option value="ppkn">Pendidikan Pancasila</option><option value="eng">Bahasa Inggris</option>
+        </select>
+        <select id="level" aria-label="Pilih tingkat">
+          <option value="all">Semua Tingkat</option><option value="mudah">Mudah</option><option value="sedang">Sedang</option>
+        </select>
+        <button class="primary" id="start">Mulai / Acak Soal</button>
+      </div>
+      <div class="namebox"><input id="player" placeholder="Nama pemain / kelompok" maxlength="24"><button id="saveName">Simpan nama</button></div>
+      <p id="welcome" style="color:#66738a;margin-bottom:0">Ayo siapkan kelompokmu dan mulai bermain!</p>
+    </div>
+    <div class="panel">
+      <h2>🏆 Papan Skor</h2>
+      <div class="stats">
+        <div class="stat"><strong id="score">0</strong><span>POIN</span></div>
+        <div class="stat"><strong id="number">0/10</strong><span>SOAL</span></div>
+        <div class="stat"><strong id="streak">0</strong><span>BENAR BERUNTUN</span></div>
+      </div>
+      <p style="font-size:12px;color:#66738a;text-align:center;margin-bottom:0">Jawaban benar = 10 poin. Gunakan petunjuk jika perlu!</p>
+    </div>
+  </section>
+
+  <section class="game" aria-live="polite">
+    <div class="tag" id="category">SIAP BERMAIN?</div>
+    <div class="emoji" id="emoji">🎯</div>
+    <div class="question" id="question">Pilih tema dan tingkat kesulitan, lalu tekan “Mulai / Acak Soal”.</div>
+    <div class="hint" id="hint">Baca petunjuk, pikirkan jawabannya, lalu pilih salah satu pilihan.</div>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="actions">
+      <button class="gold" id="clue">💡 Tampilkan Petunjuk</button>
+      <button class="primary" id="next" disabled>Soal Berikutnya ➜</button>
+      <button id="restart">↻ Ulangi Permainan</button>
+    </div>
+    <div id="finish" class="hidden">
+      <h2>🎉 Permainan Selesai!</h2><p id="result"></p>
+      <button class="primary" onclick="newGame()">Main Lagi</button>
+    </div>
+  </section>
+  <section class="panel" style="margin-top:15px">
+    <h2>📚 Cara Bermain</h2>
+    <ol style="line-height:1.8;margin-bottom:0">
+      <li>Pilih tema pelajaran dan tingkat kesulitan.</li>
+      <li>Tekan <b>Mulai / Acak Soal</b>. Baca pertanyaan yang muncul.</li>
+      <li>Pilih satu jawaban. Jawaban benar mendapat 10 poin.</li>
+      <li>Jika kesulitan, tekan tombol <b>Tampilkan Petunjuk</b>.</li>
+      <li>Setelah menjawab, tekan <b>Soal Berikutnya</b> sampai selesai.</li>
+    </ol>
+  </section>
+</main>
+<footer>LED Guessing Board • Media pembelajaran interaktif untuk siswa SD</footer>
+<script>
+const bank=[
+{c:"IPAS",s:"ipAS",l:"mudah",e:"🌱",q:"Aku membuat makanan sendiri dengan bantuan cahaya matahari. Siapakah aku?",h:"Aku biasanya berwarna hijau dan memiliki daun.",a:["Jamur","Tumbuhan hijau","Batu","Kucing"],k:1,why:"Tumbuhan hijau melakukan fotosintesis untuk membuat makanannya."},
+{c:"IPAS",s:"ipAS",l:"mudah",e:"❤️",q:"Organ tubuh yang bertugas memompa darah adalah ...",h:"Organ ini berdetak sepanjang waktu.",a:["Paru-paru","Lambung","Jantung","Ginjal"],k:2,why:"Jantung memompa darah ke seluruh tubuh."},
+{c:"IPAS",s:"ipAS",l:"sedang",e:"🦋",q:"Perubahan ulat menjadi kupu-kupu disebut ...",h:"Proses perubahan bentuk dalam daur hidup hewan.",a:["Fotosintesis","Metamorfosis","Evaporasi","Adaptasi"],k:1,why:"Kupu-kupu mengalami metamorfosis sempurna."},
+{c:"IPAS",s:"ipAS",l:"mudah",e:"🌧️",q:"Air yang menguap karena panas matahari merupakan bagian dari ...",h:"Proses alam yang membuat hujan turun.",a:["Siklus air","Rantai makanan","Pencernaan","Perkecambahan"],k:0,why:"Penguapan merupakan salah satu tahap siklus air."},
+{c:"Matematika",s:"mat",l:"mudah",e:"🍎",q:"Ada 4 apel. Ibu memberi 3 apel lagi. Berapa jumlah semuanya?",h:"Gunakan operasi penjumlahan.",a:["6","7","8","9"],k:1,why:"4 + 3 = 7."},
+{c:"Matematika",s:"mat",l:"sedang",e:"🔢",q:"Hasil dari 8 × 6 adalah ...",h:"Delapan kelompok, masing-masing berisi enam.",a:["42","46","48","54"],k:2,why:"8 × 6 = 48."},
+{c:"Matematika",s:"mat",l:"mudah",e:"📐",q:"Bangun datar yang memiliki tiga sisi disebut ...",h:"Namanya diawali huruf T.",a:["Persegi","Lingkaran","Segitiga","Persegi panjang"],k:2,why:"Segitiga memiliki tiga sisi dan tiga titik sudut."},
+{c:"Matematika",s:"mat",l:"sedang",e:"⏰",q:"Satu jam sama dengan berapa menit?",h:"Jumlahnya lebih dari 50 dan kurang dari 70.",a:["30 menit","45 menit","60 menit","100 menit"],k:2,why:"Satu jam terdiri dari 60 menit."},
+{c:"Bahasa Indonesia",s:"indo",l:"mudah",e:"📖",q:"Lawan kata dari 'rajin' adalah ...",h:"Sifat orang yang tidak tekun.",a:["Tekun","Malas","Pintar","Ramah"],k:1,why:"Antonim rajin adalah malas."},
+{c:"Bahasa Indonesia",s:"indo",l:"sedang",e:"✍️",q:"Kalimat yang digunakan untuk menanyakan sesuatu diakhiri tanda ...",h:"Contoh: Siapa namamu...",a:["Titik (.)","Koma (,)","Tanya (?)","Seru (!)"],k:2,why:"Kalimat tanya diakhiri tanda tanya."},
+{c:"Bahasa Indonesia",s:"indo",l:"mudah",e:"🐱",q:"Kata 'kucing' termasuk jenis kata ...",h:"Kata yang menyebut nama benda, hewan, atau orang.",a:["Kata benda","Kata kerja","Kata sifat","Kata depan"],k:0,why:"Kucing adalah nama hewan, sehingga termasuk kata benda."},
+{c:"Pendidikan Pancasila",s:"ppkn",l:"mudah",e:"🇮🇩",q:"Dasar negara Indonesia adalah ...",h:"Terdiri dari lima sila.",a:["UUD 1945","Pancasila","Bhinneka Tunggal Ika","Garuda"],k:1,why:"Pancasila merupakan dasar negara Indonesia."},
+{c:"Pendidikan Pancasila",s:"ppkn",l:"sedang",e:"🤝",q:"Sikap menghargai teman yang berbeda agama menunjukkan perilaku ...",h:"Kita tidak memaksakan keyakinan kepada orang lain.",a:["Toleransi","Egois","Bertengkar","Tidak peduli"],k:0,why:"Toleransi berarti menghormati perbedaan."},
+{c:"Pendidikan Pancasila",s:"ppkn",l:"mudah",e:"🗳️",q:"Mengambil keputusan bersama melalui pembicaraan disebut ...",h:"Dilakukan untuk mencapai kesepakatan.",a:["Berlomba","Musyawarah","Bertengkar","Menghindar"],k:1,why:"Musyawarah dilakukan untuk mencapai keputusan bersama."},
+{c:"Bahasa Inggris",s:"eng",l:"mudah",e:"🐶",q:"Bahasa Inggris dari 'anjing' adalah ...",h:"Hewan yang sering disebut man's best friend.",a:["Cat","Bird","Dog","Fish"],k:2,why:"Anjing dalam bahasa Inggris adalah dog."},
+{c:"Bahasa Inggris",s:"eng",l:"sedang",e:"🍌",q:"What is the color of a ripe banana?",h:"Warna pisang matang seperti matahari.",a:["Blue","Yellow","Purple","Black"],k:1,why:"Pisang matang biasanya berwarna kuning (yellow)."}
+];
+let questions=[],idx=0,score=0,streak=0,answered=false,clueUsed=false,playerName="Pemain";
+const $=id=>document.getElementById(id);
+function shuffle(arr){return [...arr].sort(()=>Math.random()-.5)}
+function newGame(){
+ const s=$("subject").value,l=$("level").value;
+ let pool=bank.filter(x=>(s==="all"||x.s===s)&&(l==="all"||x.l===l));
+ questions=shuffle(pool).slice(0,Math.min(10,pool.length));
+ idx=0;score=0;streak=0;answered=false;clueUsed=false;
+ $("finish").classList.add("hidden");$("answers").classList.remove("hidden");
+ $("question").classList.remove("hidden");$("emoji").classList.remove("hidden");$("hint").classList.remove("hidden");
+ $("category").classList.remove("hidden");$("feedback").textContent="";render();
+}
+function render(){
+ if(idx>=questions.length){finish();return}
+ let q=questions[idx];answered=false;clueUsed=false;
+ $("category").textContent=q.c+" • "+q.l.toUpperCase();$("emoji").textContent=q.e;
+ $("question").textContent=q.q;$("hint").textContent="Pilih jawaban yang menurutmu paling tepat.";
+ $("feedback").textContent="";$("next").disabled=true;$("clue").disabled=false;
+ $("number").textContent=(idx+1)+"/"+questions.length;$("score").textContent=score;$("streak").textContent=streak;
+ $("bar").style.width=(idx/questions.length*100)+"%";
+ $("answers").innerHTML="";
+ q.a.forEach((a,i)=>{let b=document.createElement("button");b.className="answer";b.textContent=String.fromCharCode(65+i)+". "+a;b.onclick=()=>choose(i,b);$("answers").appendChild(b)});
+}
+function choose(i,btn){
+ if(answered)return;answered=true;let q=questions[idx];let buttons=[...$("answers").children];
+ buttons.forEach((b,n)=>{b.disabled=true;if(n===q.k)b.classList.add("correct")});
+ if(i===q.k){score+=clueUsed?5:10;streak++;$("feedback").textContent="🎉 Benar! "+q.why}
+ else{streak=0;btn.classList.add("wrong");$("feedback").textContent="Belum tepat. Jawaban: "+q.a[q.k]+". "+q.why}
+ $("score").textContent=score;$("streak").textContent=streak;$("next").disabled=false;
+}
+$("clue").onclick=()=>{if(!questions.length)return;$("hint").textContent="💡 Petunjuk: "+questions[idx].h;clueUsed=true;$("clue").disabled=true};
+$("next").onclick=()=>{idx++;render()};
+$("start").onclick=newGame;$("restart").onclick=newGame;
+$("saveName").onclick=()=>{playerName=$("player").value.trim()||"Pemain";$("welcome").textContent="Semangat bermain, "+playerName+"! 🌟"};
+function finish(){
+ $("answers").classList.add("hidden");$("question").classList.add("hidden");$("emoji").classList.add("hidden");$("hint").classList.add("hidden");$("category").classList.add("hidden");
+ $("finish").classList.remove("hidden");$("feedback").textContent="";$("next").disabled=true;$("clue").disabled=true;
+ $("bar").style.width="100%";$("number").textContent=questions.length+"/"+questions.length;
+ let msg=score>=80?"Luar biasa! Kamu hebat!":score>=50?"Bagus! Terus semangat belajar!":"Tetap semangat! Coba bermain lagi.";
+ $("result").textContent=playerName+", kamu memperoleh "+score+" poin. "+msg;
+}
+</script>
+</body>
+</html>
